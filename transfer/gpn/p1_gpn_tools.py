@@ -9,7 +9,7 @@ adds what the GP runners need on top of it.
   covariance of f, no observation noise).  PIT at the truth = sum_i w_i Phi((f - mu_i) / s_i); the central
   alpha band of the mixture contains the truth iff |PIT - 1/2| <= alpha / 2 (the mixture CDF is continuous and
   increasing), so the 50/80/95% coverages are exact without quantile bisection.  Generalises
-  ``acquisition/w16u_gpn.MixtureSummary`` to a subset of the backend's candidates.
+  ``experiments/gpn_w16u_al/w16u_gpn.MixtureSummary`` to a subset of the backend's candidates.
 * ``SmcSystem``: one particle system (backend + latent + weights + pCN betas) with the production assimilation
   call (``ofml_gpn.assimilate_u15``, systematic resampling at ESS < 0.65 P, derive_stream_seed streams) and
   per-round diagnostics (pre-resampling ESS / P, resampling flag, distinct ancestors, per-block pCN acceptance

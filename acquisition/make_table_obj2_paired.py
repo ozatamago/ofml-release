@@ -20,12 +20,18 @@ OUT = ofml_paths.OUT_TABLES
 ROWS = [("ivr", "spacefill"), ("maxvar", "spacefill"), ("random", "spacefill"), ("ivr", "random"), ("maxvar", "random")]
 NAME = {"ja": {"ivr": "IVR", "maxvar": "MaxVar", "spacefill": "空間充填", "random": "ランダム"},
         "en": {"ivr": "IVR", "maxvar": "MaxVar", "spacefill": "Space-filling", "random": "Random"}}
-HEAD = {"ja": ("比較", "差の平均", "95\\% 区間", "本数"), "en": ("Comparison", "Mean difference", "95\\% interval", "Count")}
+HEAD = {"ja": ("組", "差の平均", "\\twoline{95\\%}{区間}", "本数"), "en": ("Pair", "\\twoline{Mean}{difference}", "\\twoline{95\\%}{interval}", "Count")}
+
+
+def sg(v, k=3):
+    """signed value with k decimals; a value that rounds to zero is written without a sign"""
+    s = f"{v:+.{k}f}"
+    return s[1:] if float(s) == 0 else s
 
 
 def cell(d):
     lo, hi = d["aulc_ci"]
-    return f"${d['aulc_mean']:+.3f}$ & $[{lo:+.3f},{hi:+.3f}]$ & {d['aulc_wins']}/{d['n']}"
+    return f"${sg(d['aulc_mean'])}$ & $[{sg(lo)},{sg(hi)}]$ & {d['aulc_wins']}/{d['n']}"
 
 
 def main() -> None:

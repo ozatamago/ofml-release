@@ -1,0 +1,14 @@
+\begin{tabular}{@{}l rrr rrr rrr@{}}
+\toprule
+ & \multicolumn{3}{c}{All} & \multicolumn{3}{c}{Serial} & \multicolumn{3}{c}{Merge}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
+Surrogate model & $\NRMSE(0)$ & $\NRMSE(T)$ & $\AULC(T)$ & $\NRMSE(0)$ & $\NRMSE(T)$ & $\AULC(T)$ & $\NRMSE(0)$ & $\NRMSE(T)$ & $\AULC(T)$\\
+\midrule
+OFML-GPN & \textbf{0.781} & \textbf{0.488} & \textbf{0.549} & \textbf{0.652} & \textbf{0.434} & \textbf{0.475} & \textbf{0.961} & \textbf{0.586} & \textbf{0.667} \\
+Independent-GPN & 1.626 & 0.542 & 0.691 & 1.953 & 0.529 & 0.671 & 1.603 & 0.629 & 0.803 \\
+OFML-Ens & 1.050 & 0.583 & 0.769 & 1.124 & 0.662 & 0.808 & 1.170 & 0.620 & 0.867 \\
+Shared-DAG-Ens & 1.032 & 0.550 & 0.721 & 1.017 & 0.611 & 0.748 & 1.167 & 0.589 & 0.812 \\
+DAGNN-Cat-Ens & 1.110 & 0.636 & 0.821 & 1.138 & 0.735 & 0.882 & 1.245 & 0.669 & 0.903 \\
+Shared-Ens & 1.342 & 0.856 & 0.997 & 1.389 & 1.062 & 1.150 & 1.482 & 0.777 & 0.997 \\
+\bottomrule
+\end{tabular}

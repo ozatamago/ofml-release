@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Give every w16u_ens.py process of one Slurm job its own logical CPU.
 
-Reason (2026-11-15, banyan): NUMA nodes 0 and 1 had almost no free memory (page cache), so the memory of all processes
+Reason (2026-11-15, xeon6530-h100nvl): NUMA nodes 0 and 1 had almost no free memory (page cache), so the memory of all processes
 of the job was allocated on nodes 2 and 3, and the automatic NUMA balancing of the kernel kept all 112 single-thread
 processes on the logical CPUs of nodes 2 and 3 (48 of the 112 allocated logical CPUs), three to five processes per
 logical CPU, while the 64 allocated logical CPUs of nodes 0 and 1 were idle.

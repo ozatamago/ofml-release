@@ -22,8 +22,6 @@ acquisition/
 ├── fig_acquisition_values.py   values of fig:exp-acquisition (b) quoted in the text of Section 6.3
 ├── sd_err_calibration.py       tab:acq-sd-err
 ├── table_acq_ens_settings.py   tab:acq-ens-settings
-├── sensitivity_p1_rule.py      sec:acq-sensitivity: exclusion rule of Section 6.2 and the paired AULC difference
-├── sensitivity_p1_rule_fig4b.py  sec:acq-sensitivity: panel (b) quantities on the remaining true functions
 ├── make_teachers.py            generation of teachers/ (needs the authors' unpublished cx_bayes; the cache is published)
 ├── teachers/                   true functions: rep_0000-0015 (evaluation), rep_1000-1031 (setting selection of OFML-Ens)
 ├── configs/                    earlier OFML-Ens settings (ens_selected_2026-11-04_v2.json = the old setting)
@@ -46,7 +44,6 @@ All commands run in `acquisition/` and read only the run records (CPU, seconds e
 | tab:acq-sd-err | `python sd_err_calibration.py runs/2026-11-04_main $PWD/runs/prestage/prod_eval_fz/s04/ens` | same |
 | tab:acq-ens-settings | `python table_acq_ens_settings.py` | `runs/prestage/prod_eval_fz/{s04,p02,shallow}/ens`, `runs/2026-11-04_main/ens_v2` |
 | tab:acq-ens-selection | values of `runs/prestage/e5/summary.json` (`val` = J of the search, `J_cpu` = J of the confirmation, `kappa_bar_cpu`) | `runs/prestage/{e4,e5,configs}` |
-| sec:acq-sensitivity | `python sensitivity_p1_rule.py runs/2026-11-04_main` and `python sensitivity_p1_rule_fig4b.py` | `runs/2026-11-04_main/gpn` |
 | sec:acq-preregistered | field `exclusion` of `runs/2026-11-04_main/gpn/*.json`; `analyze_w16u.py` reports `"excluded": {}` | same |
 | fig:exp-acq-protocols | `python plot_protocols_w16u.py --lang en` | none |
 

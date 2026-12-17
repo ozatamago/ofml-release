@@ -1,10 +1,15 @@
 # Section 6.2: Transfer across protocols
 
 This directory contains the code and run records of Section 6.2 of the paper and of its appendix. Six surrogate
-models (OFML-GPN, Independent-GPN, OFML-Ens, Shared-DAG-Ens, DAGNN-Cat-Ens, Shared-Ens) learn from the observations of
-10 source protocols, predict 7 target protocols without target observations (zero-shot), and are then adapted with
-200 target observations selected by IVR. The true function of each operation type is drawn from a Gaussian process;
-12 true functions enter the comparison. The internal name of this experiment is `p1`.
+models (OFML-GPN, Independent-GPN, OFML-Ens, Shared-DAG-Ens, DAGNN-Cat-Ens, Shared-Ens) learn from the 80 observations
+of 10 source protocols, predict 7 target protocols without target observations (zero-shot), and are then adapted with
+200 target observations selected by IVR. The external input of a protocol has one component per first-layer node
+(1 for a serial protocol, 2 or 3 for a merge protocol). The true function of each operation type is drawn from a
+Gaussian process; 40 true functions were drawn, and the 27 that met the exclusion criterion under neither GP surrogate
+model enter the comparison. The internal name of this experiment is `p2`.
+
+The experiment of the first arXiv version of the paper, in which all first-layer nodes of a protocol received the same
+input, is at the git tag `arxiv-v1`.
 
 ![fig:exp-transfer](../docs/fig_transfer.png)
 
@@ -13,48 +18,51 @@ models (OFML-GPN, Independent-GPN, OFML-Ens, Shared-DAG-Ens, DAGNN-Cat-Ens, Shar
 ```
 transfer/
 ├── gpn/                              OFML-GPN and Independent-GPN (JAX, GPU)
-│   ├── ofml_gpn/                     the GPN engine: SMC over operation-level Gaussian-process networks (see PROVENANCE.md)
-│   ├── p1_common.py                  the benchmark: protocol terms, grid, true-function draws, noise, IVR
-│   ├── p1_gpn_tools.py               SMC system wrapper and posterior summaries (mean, covariance, PIT) on the targets
-│   ├── run_p1_main.py                one run of OFML-GPN (assimilates D_0, then 200 IVR acquisitions)
-│   ├── run_p1_indep.py               one run of Independent-GPN (one composition per protocol, no shared modules)
-│   ├── run_p1_smoke.py               short test run
-│   ├── analysis/p1_type_ranges.py    input and output ranges of each operation type (sec:gpm-bench)
-│   ├── scripts/p1_status.py          progress of a set of runs
-│   ├── scripts/extract_stopped_rounds.py   extraction of the records of stopped runs from their checkpoints
-│   └── runs/p1_main/                 run records (below)
+│   ├── ofml_gpn/                     the GPN engine (see PROVENANCE.md)
+│   ├── p1_common.py, p2_common.py    the benchmark: protocol terms, grid, input points of each protocol (Latin
+│   │                                 hypercubes), true-function draws, noise, NRMSE, IVR
+│   ├── p1_gpn_tools.py               posterior summaries (mean, covariance, PIT) on the target candidates
+│   ├── bench/variants/               the inference method of Appendix E
+│   │   ├── o36_source.py             entry point: source stage of OFML-GPN (tempering from the prior to the posterior of D_0)
+│   │   ├── p2_slots_production.py    entry point: target stage (200 observations selected by IVR), both GP surrogate models
+│   │   ├── o41_target.py             move of the target stage: trial sweeps and choice of the step size
+│   │   ├── reduced_slots.py          particle system, weight update, resampling, pCN sweeps
+│   │   ├── island_smc.py             particle populations ("islands") and the mixture prediction
+│   │   └── ...                       modules imported by the two entry points
+│   ├── slurm/p2_run.sbatch           job script of one run
+│   ├── PROVENANCE.md                 origin of the code and of the run records
+│   └── runs/                         benchmark files and run records (below)
 ├── ensembles/                        the four deep ensembles (PyTorch, CPU)
-│   ├── p1_models.py                  OFML-Ens, Shared-DAG-Ens, DAGNN-Cat-Ens, Shared-Ens and the ensemble trainer
-│   ├── p1_run.py                     one run of one ensemble (same protocol as run_p1_main.py)
-│   ├── p1_hpo.py                     hyperparameter search (Sobol, then GP + EI) on the 4 tuning functions
+│   ├── p1_models.py, p2_models.py    OFML-Ens, Shared-DAG-Ens, DAGNN-Cat-Ens, Shared-Ens and the ensemble trainer
+│   ├── p2_run.py                     one run of one ensemble
+│   ├── p1_hpo.py, p1_run.py          hyperparameter search (Sobol, then GP + EI) on 4 tuning functions; the search used
+│   │                                 the benchmark of the first arXiv version, and its selected settings are reused
+│   ├── tests/                        checks of p2_models.py against p1_models.py and against a reference implementation
 │   ├── bench_fit.py, configs/        timing benchmark of the trainer
-│   ├── slurm/                        job scripts of the paper's runs
+│   ├── slurm/                        job scripts
 │   └── runs/                         run records (below)
 └── analysis/                         tables, figures and appendix values (all read the run records only)
-    ├── make_table_obj1.py            tab:exp-transfer
-    ├── make_table_obj1_paired.py     tab:gpm-paired (uses paired_stats.py)
-    ├── plot_fig3_f4p_v2.py           fig:exp-transfer
-    ├── plot_protocols.py             fig:exp-protocols
-    ├── table_exclusion.py            tab:gpm-exclusion and runs/p1_main/exclusion/judgments.csv
-    ├── coverage_by_t.py              95% coverage of OFML-GPN (sec:gpm-exclusion)
-    ├── p1_fit_check.py               refits of the ensembles at t = 0, 50, 100, 200 (tab:gpm-fit); outputs in fit12/
-    └── table_gpm_fit.py              tab:gpm-fit (means over the 12 true functions)
+    ├── p2_records.py                 readers of the run records; the exclusion criterion
+    ├── make_p2_curves.py             NRMSE curves of the six surrogate models and the exclusion decisions
+    ├── make_exp62.py                 fig:exp-transfer, tab:exp-transfer, tab:gpm-paired
+    ├── p2_appendix_values.py         tab:gpm-exclusion, 95% coverage, run times and total computation
+    ├── p2_input_distance.py          distance of the inputs of the target protocols from those of the source protocols
+    └── plot_protocols.py             fig:exp-protocols
 ```
 
 ## Reproducing the tables and figures
 
 All commands run in `transfer/analysis/` and read only the run records (CPU, seconds each).
-`bash ../../scripts/reproduce_paper.sh` runs all of them and compares the results with the paper.
+`bash ../../scripts/reproduce_paper.sh` runs all of them and compares the `.tex` tables with the paper.
 
 | Paper | Command | Run records |
 |---|---|---|
-| fig:exp-transfer | `python plot_fig3_f4p_v2.py --reps 2,4,5,9,11,12,15,17,19,23,27,28 --lang en --out ../../outputs/figures/fig_obj1_v2` | `gpn/runs/p1_main/{ofml_gpn,indep_gpn}`, `ensembles/runs/main_2026-11-08` |
-| tab:exp-transfer | `python make_table_obj1.py --reps 2,4,5,9,11,12,15,17,19,23,27,28 --suffix _v12` | same |
-| tab:gpm-paired (the text of Section 6.2 quotes the OFML-GPN - Independent-GPN rows) | `python make_table_obj1_paired.py` | same |
-| tab:gpm-exclusion | `python table_exclusion.py` | `gpn/runs/p1_main/{ofml_gpn,indep_gpn}` including `stopped/` |
-| coverage in sec:gpm-exclusion | `python coverage_by_t.py 2,4,5,9,11,12,15,17,19,23,27,28` (row "平均" of "全体") | `gpn/runs/p1_main/ofml_gpn/*.npz` |
-| input range of M (sec:gpm-bench; the text quotes about 15%) | `cd ../gpn && JAX_PLATFORMS=cpu OFML_GPN_ALLOW_ANY_GRID=1 python analysis/p1_type_ranges.py` (row M: 1 - mean) | none (12 true functions drawn apart from the comparison) |
-| tab:gpm-fit | `python table_gpm_fit.py` | `analysis/fit12/` (outputs of `p1_fit_check.py`, commands in `fit12/cmds.txt`) |
+| (input of the next two rows) | `python make_p2_curves.py` | `gpn/runs/p2_main/target`, `ensembles/runs/p2_main_ens` |
+| fig:exp-transfer, tab:exp-transfer, tab:gpm-paired (the text of Section 6.2 quotes rows of tab:gpm-paired) | `python make_exp62.py` | `outputs/tables/p2_curves.npz` |
+| inputs farther than the length-scale 0.5 from every source input (Section 6.2 and sec:gpm-bench) | `JAX_PLATFORMS=cpu python p2_input_distance.py` (rows `C1+C2` layer 3, `M` layers 2 and 3, `terminal`) | `gpn/runs/p2_main/problems` |
+| tab:gpm-exclusion and the decision for each true function | `python p2_appendix_values.py` (writes `outputs/tables/p2_exclusion.csv`) | `gpn/runs/p2_main/target/*/rep_NN/rounds.jsonl` |
+| 95% coverage (sec:gpm-diagnostics) | `python p2_appendix_values.py` | `gpn/runs/p2_main/target/*/rep_NN/predictions.npz` |
+| run times and total computation of Section 6.2 (Appendix G) | `python p2_appendix_values.py` | `gpn/runs/p2_main/process_seconds.csv`, `ensembles/runs/p2_main_ens` |
 | tab:gpm-hpo | values of `selected_<method>.json` | `ensembles/runs/hpo_2026-11-05_wide/` |
 | fig:exp-protocols | `python plot_protocols.py --lang en` | none |
 
@@ -64,33 +72,33 @@ The `.tex` tables are written to `outputs/tables/`, the figures to `outputs/figu
 
 | Directory | Contents |
 |---|---|
-| `gpn/runs/p1_main/problems/` | `rep_NN.npz`: true function NN (operation functions on the grid, noise, D_0); `tune_NN.npz`: the 4 tuning functions |
-| `gpn/runs/p1_main/ofml_gpn/`, `indep_gpn/` | `rep_NN.json`: configuration, status, exclusion decision, per-observation records (`rounds`: effective sample size, wall-clock time), NRMSE(t), AULC; `rep_NN.npz`: posterior mean, variance and PIT on the 448 target points at every t |
-| `gpn/runs/p1_main/<method>/stopped/` | per-observation records of the runs stopped before T = 200 |
-| `gpn/runs/p1_main/exclusion/judgments.csv` | exclusion decision for every drawn true function (Appendix E.6) |
-| `gpn/runs/p1_main/auto/` | log of the replacement procedure (`state.json`, `events.log`) |
-| `gpn/runs/p1_main/diag/` | the test with 4x particles and 4x pCN updates (sec:gpm-exclusion) |
-| `ensembles/runs/main_2026-11-08/<method>/` | `rep_NN.json` (configuration, NRMSE(t), chosen points, fit times), `rep_NN.npz` (posterior mean and variance) for `ofml` (OFML-Ens), `sharedcell` (Shared-DAG-Ens), `dagnn_cat` (DAGNN-Cat-Ens), `shared` (Shared-Ens) |
+| `gpn/runs/p2_design/design.json` | input points of each protocol (64 grid points for a serial protocol; Latin hypercubes of 8 points for the merge source protocols and of 128 points for the merge target protocols) |
+| `gpn/runs/p2_main/problems/` | `rep_NN.npz`: true function NN (responses at the input points, source data D_0, noise of the target observations); `tune_NN.npz`: 4 further functions, not used |
+| `gpn/runs/p2_main/source/ofml/rep_NN/` | source stage of OFML-GPN: `final.json` (configuration, status), `stages.jsonl` (tempering exponent and effective sample sizes of each stage), `predictions.npz` (prediction at t = 0) |
+| `gpn/runs/p2_main/target/{ofml,indep}/rep_NN/` | target stage of OFML-GPN (`ofml`) and Independent-GPN (`indep`): `final.json` (configuration, status, NRMSE and coverage at every t), `rounds.jsonl` (one line per observation: chosen candidate, effective sample size of each population before resampling, resampled populations, step sizes, times), `predictions.npz` (mean, variance and PIT of the mixture prediction on the 640 candidates; OFML-GPN at every t, Independent-GPN for each particle system at the t at which it was updated) |
+| `gpn/runs/p2_main/process_seconds.csv` | elapsed time of each process, used for Appendix G |
+| `ensembles/runs/p2_main_ens/<method>/` | `rep_NN.json` (configuration, NRMSE(t), chosen candidates, times), `rep_NN.npz` (posterior mean and variance at every t) for `ofml` (OFML-Ens), `sharedcell` (Shared-DAG-Ens), `dagnn_cat` (DAGNN-Cat-Ens), `shared` (Shared-Ens) |
 | `ensembles/runs/hpo_2026-11-05/`, `hpo_2026-11-05_wide/` | hyperparameter search (`<method>.jsonl`) and the selected settings (`selected_<method>.json`) |
 
-The true functions 0-15 were drawn first; 16-28 were drawn in order to replace the excluded ones until 5 comparable
-functions were collected; 29-33 were run afterwards and are not used. The comparison uses
-2, 4, 5, 9, 11, 12, 15, 17, 19, 23, 27, 28.
+In `rounds.jsonl` and `final.json`, `rules.harmonic` is the quantity ζ_t of the exclusion criterion of Appendix E
+(harmonic mean over the populations of the effective sample size divided by the number of particles), and `B` is
+the criterion ζ_t < 0.001. `rules.minimum` and `A` apply the same threshold to the minimum over the populations; the
+paper does not use them. `gpn/PROVENANCE.md` describes how the records were produced and reduced.
 
 ## Running the experiment
 
-The paper's settings are the defaults of the run scripts. One run of each model on true function NN:
+One run of each model on true function NN (two digits):
 
 ```bash
 cd transfer/gpn
-python run_p1_main.py  --problem runs/p1_main/problems/rep_NN.npz --out <dir>   # OFML-GPN: 16384 particles, 96 pCN updates
-python run_p1_indep.py --problem runs/p1_main/problems/rep_NN.npz --out <dir>   # Independent-GPN: 65536 particles, 384 pCN updates
+sbatch --export=ALL,OFML_ROOT=<repository>,MODEL=ofml,REP=NN,OUT=<dir>  slurm/p2_run.sbatch   # OFML-GPN
+sbatch --export=ALL,OFML_ROOT=<repository>,MODEL=indep,REP=NN,OUT=<dir> slurm/p2_run.sbatch   # Independent-GPN
 cd ../ensembles
-python p1_run.py --method ofml --problem rep:NN --compile 1 --threads 1 \
-    --config runs/hpo_2026-11-05_wide/selected_ofml.json --out <dir>           # also sharedcell, dagnn_cat, shared
+python p2_run.py --method ofml --design ../gpn/runs/p2_design/design.json \
+    --problem ../gpn/runs/p2_main/problems/rep_NN.npz --compile 1 --threads 1 \
+    --config runs/hpo_2026-11-05_wide/selected_ofml.json --out <dir>            # also sharedcell, dagnn_cat, shared
 ```
 
-OFML-GPN took a median of 15.1 hours per run and Independent-GPN 3.9 hours (V100 and H100 NVL); the ensembles took
-10 to 41 minutes on one CPU thread. The job scripts of the paper are in `gpn/runs/p1_main/slurm/` (`p1_rep.sbatch`
-for the first 16 functions; `p1_auto.py` for the replacement procedure, with `--abort-on-exclusion`) and
-`ensembles/slurm/`.
+`slurm/p2_run.sbatch` contains the two Python commands of a GPN run and can be run with `bash` after setting the same
+variables. OFML-GPN took a median of 2.4 hours per run and Independent-GPN 24.8 minutes on one H100 NVL; the ensembles
+took a median of 8.1 to 97.4 minutes on one CPU thread of a DGX Spark.

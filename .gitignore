@@ -7,4 +7,3 @@ tutorial_runs/
 .venv/
 acquisition/runs/jax_cache/
 acquisition/runs/2026-11-04_main/analysis_*/
-transfer/analysis/coverage_by_t_*.md

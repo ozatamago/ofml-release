@@ -1,40 +1,39 @@
-# ofml_gpn -- provenance
+# transfer/gpn: provenance
 
-Origin: `cx_bayes/gpn_smc/` (an unpublished repository of the authors; the copy used by Section 6.3 is `third_party/gpn_smc/`) (package `gpn_smc`, the cx_bayes OFML-GPN engine). cx_bayes is not a
-git repository at this point, so there is no commit id: the origin is identified by the md5 of every file below
-(copied 2026-11-04T17:52 JST; `graph_backends.py` 73deefb7ac8f601a2cf28bfe3bd8b87d = the `MD5_final.txt` of
-`cx_bayes/ucb/noisy_ucb_experiments/results/u15_comparison/bench9_mrg22_mixing_2026-11-04/`, i.e. the 2026-11-04
-inner-collapsed final). All `*.py` files were copied (no `.bak*`, no `__pycache__`). The package was renamed
-`ofml_gpn` so that it cannot collide with `gpn_smc` imported elsewhere in this repo (e.g. `acquisition/`);
-all intra-package imports are relative, so no import line had to change.
+## Code
 
-| file | origin md5 (at copy) | ofml_gpn md5 (now) | status |
-|---|---|---|---|
-| __init__.py | fe573f21d46dee57364f656108e19052 | e3131c8ef20aac983f3a9e62b1561545 | MODIFIED (see below) |
-| assimilate.py | cc030308564fb9e29a24cecc10e8fc45 | cc030308564fb9e29a24cecc10e8fc45 | unchanged |
-| backends.py | 8cc7666c9d2331b1c5b505233199144d | 8cc7666c9d2331b1c5b505233199144d | unchanged |
-| constants.py | a26e7bf2877a997c376bd836f3666580 | a26e7bf2877a997c376bd836f3666580 | unchanged |
-| coverage_quantiles.py | f727db0cc9af650446144027c000227d | f727db0cc9af650446144027c000227d | unchanged |
-| factorised_independent.py | ff5c28b60d02295ae0bd522ff3b8a127 | ff5c28b60d02295ae0bd522ff3b8a127 | unchanged |
-| graph_backends.py | 73deefb7ac8f601a2cf28bfe3bd8b87d | 55520c114a8938a9a5a9fa33bc8623b1 | MODIFIED (see below) |
-| graph_library.py | 334604dc9c6b588e5fc62ee5a16a9185 | 58dd445f81a77baa57b45fe03375a88a | MODIFIED (see below) |
-| library.py | 8ac8da0354dd9d9b83614bcc875a9888 | 8ac8da0354dd9d9b83614bcc875a9888 | unchanged |
-| numerics.py | a173da280bdbbb2ad7378a93acd6e4b3 | a173da280bdbbb2ad7378a93acd6e4b3 | unchanged |
-| pcn.py | 1cf1e8383d49e7dfcf1370e85a2c46d5 | 1cf1e8383d49e7dfcf1370e85a2c46d5 | unchanged |
-| pushforward.py | 737d697be2a25cbcebf23d5cc8a160de | 737d697be2a25cbcebf23d5cc8a160de | unchanged |
-| quantile_acq.py | 8a62364d5218301b61096b3f3778d221 | 8a62364d5218301b61096b3f3778d221 | unchanged |
-| term_library.py | - | 78c2c6091fb70411915265944d99607a | new (ofml_gpn) |
-| terminal_rb.py | d1a8acd2acf393f7e1de45a55d76e0a1 | d1a8acd2acf393f7e1de45a55d76e0a1 | unchanged |
+`ofml_gpn/` is a copy of the authors' GPN engine (the package `gpn_smc` in `third_party/gpn_smc/`, which Section 6.3
+uses) extended to protocols written as terms with merge operations (`graph_library.py`, `graph_backends.py`,
+`term_library.py`) and to benchmarks whose protocols have their own lists of input points (`design_library.py`,
+`design_backends.py`).
 
-Modified / new files:
-* `graph_library.py`: self-feeding types (evaluation-block schedule, Cholesky order, generalised teacher); the
-  origin's "parent in an EARLIER type" rule is removed (`old_valid` reports it). Origin libraries unchanged.
-* `graph_backends.py`: (i)-(iii) of `REPORTS/GPN_GRAPH_EXTENSION.md`; CPU / grid test switches
-  (`OFML_GPN_ALLOW_CPU=1`, `OFML_GPN_ALLOW_ANY_GRID=1`); gate-only hooks `_flat_lik`, `_cm_variant`.
-* `__init__.py`: docstring header only.
-* `term_library.py` (new): term-string library builder and the purpose-1 DRAFT library.
+`bench/variants/` contains the inference method of Appendix E (Algorithm `alg:gpn`). The directory contains only the
+modules that the two entry points of the paper's runs import:
 
-Gates (`../gates/`): Gate 0 = the copy (before any change except the CPU switch) vs cx_bayes, Gate 1 = the
-modified copy vs cx_bayes on origin libraries, both bit for bit; see the report.
+| Entry point | Role |
+|---|---|
+| `python -m bench.variants.o36_source trial ...` | source stage of OFML-GPN: assimilation of the source data by tempering |
+| `python -m bench.variants.p2_slots_production ...` | target stage of OFML-GPN and the whole run of Independent-GPN |
 
-(table regenerated 2026-11-04T21:00:44)
+The file names keep the names used during development (see "Internal names" in `../README.md`).
+
+## Run records
+
+`runs/p2_main/` contains one record per surrogate model and true function (80 runs). All runs used the same settings
+and seeds. Two revisions of the code produced them: 66 runs used the first revision, and 14 runs (OFML-GPN: true
+functions 6, 9, 11, 20, 24, 28, 29, 30, 35, 39; Independent-GPN: 28, 30, 33, 39) used the second revision, which is
+the one in this directory. The two revisions differ in `p2_slots_production.py`, `reduced_slots.py`, `o36_source.py`
+and `o37_transfer.py` (`config.sources` of each `final.json` lists the SHA-256 of the files that produced the
+record). We checked on true function 8 that the two revisions give the same records for both surrogate models (all
+fields except the times, bit for bit).
+
+The records are reduced copies of the original ones:
+
+- `predictions.npz` keeps the arrays of the mixture over the 16 populations (`*_mean`, `*_variance`, `*_pit`) and
+  omits the arrays per population (`*_island_mean`, `*_island_variance`, `*_island_pit`), which take about 2.4 GB.
+  The kept arrays are bit for bit those of the original files. The `sha256` field of `final.json` refers to the
+  original files.
+- `source_endpoint.npz` (the particles at the end of the source stage, about 80 MB per true function) is omitted.
+- The machine name is replaced by the device name `xeon6530-h100nvl`, and the Slurm job numbers are removed.
+- `process_seconds.csv` gives the elapsed time of each process (source stage, target stage), including compilation,
+  taken from the job logs. Appendix G uses these times.
